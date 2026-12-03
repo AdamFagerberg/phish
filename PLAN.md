@@ -6,21 +6,32 @@ This document is the handoff: an orchestrator can give each work package in sect
 
 ## Status
 
-**Merged to `main`:** Phase 0 scaffold and all Phase 1 packages — A (motion), B (game logic), C (haptics), D (scene + UI pieces), F (store + catch log). `main` passes type-check and tests. The scene was checked on the `Pixel_9a` Android emulator (30–42 fps there, on the Mac's GPU — not a phone measurement).
+**Done and merged to `main`:** Phase 0 (scaffold), Phase 1 (motion, game logic, haptics, scene + UI, store + catch log) and Phase 2 (integration). The game is playable end to end. `main` passes type-check and tests, and both platform bundles export.
 
-**Next:** Phase 2 (integration), then Phase 3 (on-device tuning). Notes for Phase 2 gathered from the package reviews:
-- Call the cast detector's `reset()` on entering CASTING; rod recoil can otherwise register a second cast.
-- The bite is the `luring → reeling` phase change. Call `haptics.bite()` then delay `haptics.startFight()` by `biteDurationMs(sizeFactor)` from `src/haptics/patterns.ts`, because `startFight` replaces a bite in progress.
-- Do not block the game when the iOS motion permission is denied; samples still flow.
-- Set `headerShown: false` for the log screen in `app/_layout.tsx` to avoid a header flash.
-- On Android, watch for `haptics.stop()` cutting off a following `success()` / `fail()`.
-- Reeling distance is applied twice: the reducer already shrinks `bobberDistance` as `reelProgress` rises, and `Scene.tsx` also pulls the bobber in by `reelProgress`. Make the scene use `bobberDistance` alone.
-- `ReelMeter` takes `progress` as a plain prop; update it at a modest rate (or from the frame loop) rather than re-rendering the screen at 60 Hz.
+**Verified so far:** only on the `Pixel_9a` Android emulator, using the dev-only simulated motion controls on the game screen ("sim on", cast buttons, hold slow / hold fast). Frame rate there was 30–42 fps on the Mac's GPU, which is not a phone measurement. Nothing has run on a physical phone, and nothing has run on iOS since the Phase 0 spike.
 
-**Open questions for device testing:**
-- Frame rate of the full scene on physical phones. First things to cut if it is low: sea shader foam layers, the 72×72 sea plane, un-instanced clouds/palms/planks.
-- Whether Expo Go on Android grants `HIGH_SAMPLING_RATE_SENSORS`. Without it sensors run at about 5 Hz and motion control cannot work; a development build would then be needed for Android.
-- Landing the largest legendary needs near-maximum shake energy; first knobs are `REEL_GAIN_PER_SEC` (game) and the energy normalisation (motion).
+**Next: Phase 3, on-device tuning.** This needs a person with a physical phone. Run `npx expo start`, open in Expo Go, leave "sim off".
+
+Checklist:
+- [ ] **Android sensor rate.** Debug → Motion: the readout counts callbacks, so judge by feel — if a flick never casts and fast shaking never reads `fast`, Expo Go lacks `HIGH_SAMPLING_RATE_SENSORS` (about 5 Hz data) and Android needs a development build.
+- [ ] iOS: the motion prompt appears after "Let's fish"; denying it still lets you play.
+- [ ] Full loop on iPhone and Android: flick to cast, slow sway gives a tick per stroke, bite burst then fight pulses, shake to land; the catch is in the log after a restart.
+- [ ] Cast triggers on a deliberate flick and never by accident; rod recoil does not trigger a second cast.
+- [ ] Slow sway and fast shake are reliably told apart (diagonal swaying can miscount).
+- [ ] Rod follows phone pitch and roll with the right signs on both platforms.
+- [ ] With eyes closed, a small, medium and large fish are distinguishable by feel.
+- [ ] The bite burst finishes before the fight pulses start; a fish run changes the haptics and turns the meter red.
+- [ ] Android: the success / fail buzz is felt after a catch or escape (if cut off, raise `RESULT_HAPTIC_DELAY_MS` in `src/game/useGame.ts`).
+- [ ] The largest legendary is hard but landable in under about 20 s. First knobs: `REEL_GAIN_PER_SEC` in `src/game/tuning.ts` and the energy normalisation in `src/motion/tuning.ts`.
+- [ ] Backgrounding mid-fight silences the phone and returns to idle on resume.
+- [ ] Frame rate of the full scene (Debug → Scene shows fps). If low, cut first: sea shader foam layers, the 72×72 sea plane, un-instanced clouds / palms / planks.
+- [ ] Icon and splash in a real build (Expo Go does not show them).
+
+Known loose ends:
+- The debug screens (`app/debug/*`) are still reachable by deep link in a release build; only the link is hidden. Add a redirect in `app/debug/_layout.tsx` before release.
+- A lure tick also fires on a fast stroke that spooks the fish.
+- The largest caught fish covers most of the island and the rod crosses its corner; the rod tip shows a slight kink under full load.
+- Fish models are placeholders (open decision 2).
 
 ## 1. Assumptions and decisions
 
