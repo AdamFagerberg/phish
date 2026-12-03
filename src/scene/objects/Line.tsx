@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { MAT } from '../materials/toon';
 import { DECAL_Y } from './shapes';
 
-const POINTS = 14;
+const POINTS = 20;
 /** Ribbon width per metre of distance from the camera, so the line keeps a constant width on screen. */
 const WIDTH = 0.0022;
 
@@ -45,10 +45,16 @@ export function updateLine(
   previous.copy(from);
   for (let i = 0; i < POINTS; i++) {
     const t = i / (POINTS - 1);
-    const belly = 4 * t * (1 - t);
+    // The slack hangs toward the far end (peak of 1 at t = 2/3), so a line that reaches the
+    // water touches down out by the bobber instead of folding back toward the camera.
+    const belly = 6.75 * t * t * (1 - t);
     point.lerpVectors(from, to, t);
-    point.y = Math.max(point.y - sag * belly, floor);
-    point.x += Math.sin(time * 55 + t * 9) * jitter * belly;
+    // Smooth floor: slack that reaches the water curves into it and lies flat.
+    const above = point.y - sag * belly - floor;
+    point.y = floor + 0.5 * (above + Math.sqrt(above * above + 0.06)) - 0.122 * Math.max(1 - Math.abs(above) * 3, 0);
+    // Seen almost end-on, a line that only droops folds into a sharp V on screen, so slack
+    // also drifts sideways into an open curve.
+    point.x += (Math.sin(time * 55 + t * 9) * jitter - sag * 0.12) * 4 * t * (1 - t);
     // Offset each point sideways, perpendicular to both the line and the view direction.
     view.subVectors(point, camera);
     side.subVectors(i ? point : to, i ? previous : from).cross(view).normalize().multiplyScalar(view.length() * WIDTH);

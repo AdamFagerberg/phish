@@ -21,14 +21,14 @@ import { Sky } from './objects/Sky';
 
 const EYE = new THREE.Vector3(0, DECK_Y + 1.5, -0.3);
 const EYE_PITCH = -0.14;
-/** Where the caught fish hangs, in front of the resting camera. */
-const HOLD = new THREE.Vector3(-0.02, 0.24, -1.7).applyEuler(new THREE.Euler(EYE_PITCH, 0, 0)).add(EYE);
+/** Where the caught fish hangs: high and right of centre, against open sky rather than the island. */
+const HOLD = new THREE.Vector3(0.08, 0.48, -1.7).applyEuler(new THREE.Euler(EYE_PITCH, 0, 0)).add(EYE);
 
 const CAST_SECONDS = 0.9;
 const LEAP_SECONDS = 0.7;
 /** Closest the fish is dragged to the dock at full reel progress. */
 const NEAR_Z = DOCK_END_Z - 1.5;
-const FISH_LENGTH: Record<FishModel, number> = { small: 0.42, medium: 0.52, large: 0.66 };
+const FISH_LENGTH: Record<FishModel, number> = { small: 0.42, medium: 0.5, large: 0.56 };
 
 const SYNC_GL = __DEV__ && Platform.OS === 'ios';
 
@@ -151,7 +151,7 @@ function World({ state, rod, onFps }: Props) {
 
     // ── Rod: follows the phone; the bend is a spring, so it whips back when the load goes ──
     let bendTarget = 0;
-    if (reeling) bendTarget = 0.25 + 0.45 * size + (s.running ? 0.15 : 0) + Math.sin(time * 37) * 0.03 * (1 + 2 * size);
+    if (reeling) bendTarget = 0.2 + 0.35 * size + (s.running ? 0.1 : 0) + Math.sin(time * 37) * 0.03 * (1 + 2 * size);
     else if (s.phase === 'caught') bendTarget = 0.2;
     a.bendSpeed += ((bendTarget - a.bend) * 140 - a.bendSpeed * 9) * dt;
     a.bend += a.bendSpeed * dt;
@@ -187,7 +187,7 @@ function World({ state, rod, onFps }: Props) {
       }
       b.z += (targetZ - b.z) * ease(4, dt);
       b.y = waveHeight(0, b.z, time) + 0.06 + Math.sin(time * 3.1) * 0.025;
-      sag = 0.3;
+      sag = 0.25;
       floating = true;
       // The fish circles the bobber, closing in.
       shadowed = true;
@@ -228,19 +228,20 @@ function World({ state, rod, onFps }: Props) {
     } else {
       // Escaped: the bobber is left floating and the line lies slack.
       b.y = waveHeight(b.x, b.z, time) + 0.06;
-      sag = 1.6;
+      sag = 1.1;
       floating = true;
     }
     a.lastDistance = s.bobberDistance;
 
-    if (reeling) a.end.set(b.x, 0, b.z);
-    else if (s.phase !== 'caught') a.end.copy(b);
     const bobber = bobberRef.current!;
     bobber.position.copy(b);
     // Stylised cheat: the float grows with distance so it stays readable far out and is not
     // a beach ball when it dangles in front of the camera.
     bobber.scale.setScalar(Math.min(Math.max(b.distanceTo(camera.position) * 0.085, 0.33), 1.5));
     bobber.visible = s.phase !== 'caught';
+    // The line ends at the water while the fish holds the bobber under, else at the bobber's tip.
+    if (reeling) a.end.set(b.x, 0, b.z);
+    else if (s.phase !== 'caught') a.end.set(b.x, b.y + 0.36 * bobber.scale.y, b.z);
     bobber.children[0].visible = floating; // foam edge
     fish.visible = s.phase === 'caught';
     shadow.visible = shadowed;

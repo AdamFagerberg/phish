@@ -29,8 +29,15 @@ export const Rod = forwardRef<RodHandle, { position: [number, number, number] }>
 
   useImperativeHandle(ref, () => ({
     pose(pitch, roll, bend) {
-      const lean = Math.min(Math.max(REST_LEAN + pitch, -0.5), 1.45);
-      root.current!.rotation.set(-lean, 0, 0.1 - roll);
+      // Positive pitch (top of the phone tipped away) swings the tip forward and down toward
+      // the sea; negative raises the rod toward the player. Positive roll leans it right.
+      // tanh compresses the phone's range so the rod slows down near the edge of the view
+      // instead of leaving it; the rod sits right of centre, so it has less room to the right.
+      const lean = REST_LEAN + (pitch > 0 ? 0.5 * Math.tanh(pitch * 0.9) : 0.55 * Math.tanh(pitch * 1.1));
+      const tilt = roll > 0 ? 0.38 * Math.tanh(roll / 0.38) : 0.6 * Math.tanh(roll / 0.6);
+      root.current!.rotation.set(-lean, 0, 0.1 - tilt);
+      // Leaning right would carry the whole rod past the right edge, so the grip slides left.
+      root.current!.position.x = position[0] - 0.75 * Math.max(tilt, 0);
       // The thin end bends more than the butt.
       for (let i = 1; i < SEGMENTS; i++) segments.current[i].rotation.x = (-bend * (i + 1)) / 20;
       root.current!.updateWorldMatrix(true, true);
