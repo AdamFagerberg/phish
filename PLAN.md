@@ -4,27 +4,18 @@ A motion-controlled fishing game for iOS and Android. React Native + Expo. You p
 
 This document is the handoff: an orchestrator can give each work package in section 7 to a separate agent.
 
-## Status (paused 2026-12-03)
+## Status
 
-**Merged to `main`:** Phase 0 scaffold; packages A (motion), B (game logic), C (haptics), F (store + catch log). `main` passes type-check and tests.
+**Merged to `main`:** Phase 0 scaffold and all Phase 1 packages — A (motion), B (game logic), C (haptics), D (scene + UI pieces), F (store + catch log). `main` passes type-check and tests. The scene was checked on the `Pixel_9a` Android emulator (30–42 fps there, on the Mac's GPU — not a phone measurement).
 
-**Paused, not merged:** package D (scene) on branch `feat/scene` at commit `668ef42`. Everything in its brief is implemented, `origin/main` is merged in, type-check and tests pass. No pull request yet. It rendered correctly on the `Pixel_9a` Android emulator (33–44 fps there, on the Mac's GPU — not a phone measurement).
-
-To resume package D, fix or check these before opening its PR:
-- The rod leaves the view when the phone tilts (seen at pitch −0.4, roll +0.4). Tune the pitch/roll mapping in `src/scene/objects/Rod.tsx` and check the roll sign against `src/motion/sensor.ts`.
-- Rod bend and camera pull while reeling a size-1.0 fish were too strong; they were reduced but the result has not been looked at.
-- The slack line shows a sharp V where it meets the water and sags below the bobber while luring.
-- Not yet viewed: the casting phase, positive pitch, the reel meter and the medium fish on Android.
-- The small green fish blends into the island behind it on the catch moment.
-
-Then: open the PR for `feat/scene`, have a fresh agent review and fix it, merge.
-
-**Not started:** Phase 2 (integration) and Phase 3 (on-device tuning). Notes for Phase 2 gathered from the package reviews:
+**Next:** Phase 2 (integration), then Phase 3 (on-device tuning). Notes for Phase 2 gathered from the package reviews:
 - Call the cast detector's `reset()` on entering CASTING; rod recoil can otherwise register a second cast.
 - The bite is the `luring → reeling` phase change. Call `haptics.bite()` then delay `haptics.startFight()` by `biteDurationMs(sizeFactor)` from `src/haptics/patterns.ts`, because `startFight` replaces a bite in progress.
 - Do not block the game when the iOS motion permission is denied; samples still flow.
 - Set `headerShown: false` for the log screen in `app/_layout.tsx` to avoid a header flash.
 - On Android, watch for `haptics.stop()` cutting off a following `success()` / `fail()`.
+- Reeling distance is applied twice: the reducer already shrinks `bobberDistance` as `reelProgress` rises, and `Scene.tsx` also pulls the bobber in by `reelProgress`. Make the scene use `bobberDistance` alone.
+- `ReelMeter` takes `progress` as a plain prop; update it at a modest rate (or from the frame loop) rather than re-rendering the screen at 60 Hz.
 
 **Open questions for device testing:**
 - Frame rate of the full scene on physical phones. First things to cut if it is low: sea shader foam layers, the 72×72 sea plane, un-instanced clouds/palms/planks.
