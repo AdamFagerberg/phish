@@ -9,7 +9,9 @@ type Props = { name: string; weightKg: number; isRecord: boolean };
 export function CatchCard({ name, weightKg, isRecord }: Props) {
   const slide = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.spring(slide, { toValue: 1, friction: 7, useNativeDriver: true }).start();
+    const spring = Animated.spring(slide, { toValue: 1, friction: 7, useNativeDriver: true });
+    spring.start();
+    return () => spring.stop();
   }, [slide]);
 
   return (
