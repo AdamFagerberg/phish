@@ -1,63 +1,130 @@
-import { Canvas, useFrame } from '@react-three/fiber/native';
-import { useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
-import * as THREE from 'three';
+import { Stack } from 'expo-router';
+import { useReducer, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-// Phase 0 3D spike: toon-shaded rotating mesh. Package D replaces this screen.
+import { initialState } from '@/game';
+import { SPECIES } from '@/game/species';
+import type { GameState, Phase, RodPose } from '@/game/types';
+import { Scene } from '@/scene/Scene';
+import { CatchCard } from '@/ui/CatchCard';
+import { HintLine } from '@/ui/HintLine';
+import { ReelMeter } from '@/ui/ReelMeter';
 
-function Spinner({ onFps }: { onFps: (fps: number) => void }) {
-  const mesh = useRef<THREE.Mesh>(null);
-  const frames = useRef({ count: 0, time: 0 });
+// Scene debug screen: the Scene full-screen, driven by mutating the refs it reads.
 
-  // Hard two-step ramp: one shadow tone, one lit tone, no interpolation.
-  const gradientMap = useMemo(() => {
-    const texture = new THREE.DataTexture(new Uint8Array([120, 255]), 2, 1, THREE.RedFormat);
-    texture.minFilter = THREE.NearestFilter;
-    texture.magFilter = THREE.NearestFilter;
-    texture.needsUpdate = true;
-    return texture;
-  }, []);
+const PHASES: Phase[] = ['idle', 'casting', 'luring', 'reeling', 'caught', 'escaped'];
+const HINTS: Record<Phase, string> = {
+  idle: 'Tap when ready',
+  casting: 'Swing to cast',
+  luring: 'Sway slowly…',
+  reeling: 'Reel! Reel!',
+  caught: 'Got one!',
+  escaped: 'It got away',
+};
+const clamp = (value: number, min: number, max: number) => Math.round(Math.min(Math.max(value, min), max) * 100) / 100;
 
-  useFrame(({ gl }, delta) => {
-    const f = frames.current;
-    // expo-gl queues GL commands and runs them on its own thread without back-pressure,
-    // so useFrame can tick at 60 Hz while nothing reaches the screen (the iOS simulator
-    // renders in software at a few fps and falls behind forever, showing a blank view).
-    // A synchronous GL call waits for that thread, which keeps the picture current and
-    // makes the readout below count frames that were really drawn.
-    gl.getContext().getError();
-
-    if (mesh.current) {
-      mesh.current.rotation.x += delta * 0.6;
-      mesh.current.rotation.y += delta;
-    }
-    f.count += 1;
-    f.time += delta;
-    if (f.time >= 1) {
-      onFps(Math.round(f.count / f.time));
-      f.count = 0;
-      f.time = 0;
-    }
-  });
-
+function Button({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) {
   return (
-    <mesh ref={mesh}>
-      <torusKnotGeometry args={[1, 0.35, 96, 16]} />
-      <meshToonMaterial color="#F03A2E" gradientMap={gradientMap} />
-    </mesh>
+    <Pressable onPress={onPress} style={[styles.button, active && styles.active]}>
+      <Text style={styles.label}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Stepper({ label, value, onStep }: { label: string; value: string; onStep: (direction: number) => void }) {
+  return (
+    <View style={styles.stepper}>
+      <Button label={`${label} −`} onPress={() => onStep(-1)} />
+      <Text style={styles.value}>{value}</Text>
+      <Button label={`${label} +`} onPress={() => onStep(1)} />
+    </View>
   );
 }
 
 export default function SceneDebug() {
+  const state = useRef<GameState>({
+    ...initialState,
+    castPower: 0.5,
+    bobberDistance: 0.5,
+    reelProgress: 0.5,
+    fish: { speciesId: SPECIES[3].id, weightKg: 2, sizeFactor: 0.5 },
+  });
+  const rod = useRef<RodPose>({ pitch: 0, roll: 0 });
+  // The refs are the source of truth; this only re-renders the overlay after a change.
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
+  const [controls, setControls] = useState(true);
+  const [ui, setUi] = useState(false);
   const [fps, setFps] = useState(0);
+
+  const s = state.current;
+  const fish = s.fish!;
+  const speciesIndex = SPECIES.findIndex((sp) => sp.id === fish.speciesId);
+  const species = SPECIES[speciesIndex];
+  const set = (change: () => void) => () => {
+    change();
+    refresh();
+  };
+
   return (
-    <View style={{ flex: 1 }}>
-      <Canvas camera={{ position: [0, 0, 5] }}>
-        <color attach="background" args={['#2E9BF0']} />
-        <directionalLight position={[-3, 4, 5]} intensity={3} />
-        <Spinner onFps={setFps} />
-      </Canvas>
-      <Text style={{ position: 'absolute', bottom: 40, left: 16, color: '#FFFFFF', fontSize: 16 }}>{fps} fps</Text>
+    <View style={styles.screen}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <Scene state={state} rod={rod} onFps={setFps} />
+
+      {ui && (
+        <View style={styles.ui} pointerEvents="none">
+          <HintLine text={HINTS[s.phase]} />
+          {s.phase === 'reeling' && <ReelMeter progress={s.reelProgress} running={s.running} />}
+          <View style={styles.spacer} />
+          {s.phase === 'caught' && <CatchCard name={species.name} weightKg={fish.weightKg} isRecord={fish.sizeFactor > 0.5} />}
+        </View>
+      )}
+
+      <View style={styles.overlay}>
+        <View style={styles.row}>
+          <Button label={controls ? 'hide' : 'debug'} onPress={() => setControls(!controls)} />
+          <Button label="ui" active={ui} onPress={() => setUi(!ui)} />
+          {controls && <Button label="running" active={s.running} onPress={set(() => (s.running = !s.running))} />}
+          <Text style={styles.value}>{fps} fps</Text>
+        </View>
+        {controls && (
+          <>
+            <View style={styles.row}>
+              {PHASES.map((phase) => (
+                <Button key={phase} label={phase} active={s.phase === phase} onPress={set(() => (s.phase = phase))} />
+              ))}
+            </View>
+            <View style={styles.row}>
+              <Stepper label="dist" value={s.bobberDistance.toFixed(1)} onStep={(d) => set(() => (s.bobberDistance = clamp(s.bobberDistance + d * 0.1, 0, 1)))()} />
+              <Stepper label="reel" value={s.reelProgress.toFixed(1)} onStep={(d) => set(() => (s.reelProgress = clamp(s.reelProgress + d * 0.1, 0, 1)))()} />
+            </View>
+            <View style={styles.row}>
+              <Stepper label="size" value={fish.sizeFactor.toFixed(2)} onStep={(d) => set(() => (fish.sizeFactor = clamp(fish.sizeFactor + d * 0.25, 0, 1)))()} />
+              <Stepper
+                label="fish"
+                value={species.model}
+                onStep={(d) => set(() => (fish.speciesId = SPECIES[(speciesIndex + d + SPECIES.length) % SPECIES.length].id))()}
+              />
+            </View>
+            <View style={styles.row}>
+              <Stepper label="pitch" value={rod.current.pitch.toFixed(1)} onStep={(d) => set(() => (rod.current.pitch = clamp(rod.current.pitch + d * 0.2, -1.6, 1.6)))()} />
+              <Stepper label="roll" value={rod.current.roll.toFixed(1)} onStep={(d) => set(() => (rod.current.roll = clamp(rod.current.roll + d * 0.2, -1.6, 1.6)))()} />
+            </View>
+          </>
+        )}
+      </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  ui: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, paddingTop: 70, paddingBottom: 190, gap: 12 },
+  spacer: { flex: 1 },
+  overlay: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 6, paddingBottom: 24, gap: 4, backgroundColor: '#1B2F4B99' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  button: { backgroundColor: '#FFF6DC', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 5 },
+  active: { backgroundColor: '#F03A2E' },
+  label: { color: '#1B2F4B', fontSize: 12, fontWeight: '700' },
+  value: { color: '#FFFFFF', fontSize: 12, minWidth: 40, textAlign: 'center' },
+});
