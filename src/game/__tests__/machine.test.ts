@@ -135,6 +135,23 @@ describe('luring', () => {
     expect(reduce(s, tick(stroke('slow', 0.2, true)), seeded(1))).toEqual(initialState);
   });
 
+  test('a stroke that reaches the dock and fires the bite on the same tick returns to idle', () => {
+    const s = { ...luring(), bobberDistance: T.LURE_STROKE_PULL / 2, biteTimer: T.LURE_STROKE_BITE_BONUS / 2 };
+    expect(reduce(s, tick(stroke('slow', 0.2, true)), seeded(1))).toEqual(initialState);
+  });
+
+  test('bobberDistance stays within 0–1 for a whole round of constant slow strokes', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const rng = seeded(seed);
+      let s = luring(0.15 + (seed % 10) * 0.09, seed);
+      for (let i = 0; i < 4000 && s.phase !== 'idle' && s.phase !== 'escaped'; i++) {
+        s = reduce(s, tick(stroke('slow', 0.2, true)), rng);
+        expect(s.bobberDistance).toBeGreaterThanOrEqual(0);
+        expect(s.bobberDistance).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
   test('ARM, CAST and CONTINUE are ignored', () => {
     const s = luring();
     expect(reduce(s, { type: 'ARM' }, seeded(1))).toBe(s);

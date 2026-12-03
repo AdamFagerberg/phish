@@ -55,6 +55,9 @@ export function reduce(state: GameState, event: GameEvent, rng: Rng): GameState 
         biteTimer -= T.LURE_STROKE_BITE_BONUS;
         bobberDistance -= T.LURE_STROKE_PULL;
       }
+      // Checked before the bite: a stroke can do both at once, and a fish hooked at or past the dock
+      // would carry a zero or negative bobberDistance through the whole fight.
+      if (bobberDistance <= 0) return initialState;
       if (biteTimer <= 0) {
         return {
           ...state,
@@ -67,7 +70,6 @@ export function reduce(state: GameState, event: GameEvent, rng: Rng): GameState 
           hookDistance: bobberDistance,
         };
       }
-      if (bobberDistance <= 0) return initialState;
       return { ...state, biteTimer, bobberDistance };
     }
 
