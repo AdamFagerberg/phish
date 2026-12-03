@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { useReducer, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { initialState } from '@/game';
 import { SPECIES } from '@/game/species';
 import type { GameState, Phase, RodPose } from '@/game/types';
 import { Scene } from '@/scene/Scene';
@@ -42,18 +43,18 @@ function Stepper({ label, value, onStep }: { label: string; value: string; onSte
 
 export default function SceneDebug() {
   const state = useRef<GameState>({
-    phase: 'idle',
+    ...initialState,
     castPower: 0.5,
     bobberDistance: 0.5,
     reelProgress: 0.5,
     fish: { speciesId: SPECIES[3].id, weightKg: 2, sizeFactor: 0.5 },
-    running: false,
   });
   const rod = useRef<RodPose>({ pitch: 0, roll: 0 });
   // The refs are the source of truth; this only re-renders the overlay after a change.
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const [controls, setControls] = useState(true);
   const [ui, setUi] = useState(false);
+  const [fps, setFps] = useState(0);
 
   const s = state.current;
   const fish = s.fish!;
@@ -67,7 +68,7 @@ export default function SceneDebug() {
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
-      <Scene state={state} rod={rod} />
+      <Scene state={state} rod={rod} onFps={setFps} />
 
       {ui && (
         <View style={styles.ui} pointerEvents="none">
@@ -83,6 +84,7 @@ export default function SceneDebug() {
           <Button label={controls ? 'hide' : 'debug'} onPress={() => setControls(!controls)} />
           <Button label="ui" active={ui} onPress={() => setUi(!ui)} />
           {controls && <Button label="running" active={s.running} onPress={set(() => (s.running = !s.running))} />}
+          <Text style={styles.value}>{fps} fps</Text>
         </View>
         {controls && (
           <>

@@ -1,5 +1,6 @@
 import { Canvas, useFrame } from '@react-three/fiber/native';
 import { useMemo, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import * as THREE from 'three';
 
 import { SPECIES } from '@/game/species';
@@ -29,12 +30,17 @@ const LEAP_SECONDS = 0.7;
 const NEAR_Z = DOCK_END_Z - 1.5;
 const FISH_LENGTH: Record<FishModel, number> = { small: 0.42, medium: 0.52, large: 0.66 };
 
+const SYNC_GL = __DEV__ && Platform.OS === 'ios';
+
+/** Debug only: `onFps` reports the render loop's frames per second, once a second. */
+type Props = SceneProps & { onFps?: (fps: number) => void };
+
 /** World z of the bobber for a `bobberDistance` of 0–1. */
 const bobberZ = (distance: number) => DOCK_END_Z - 2.5 - distance * 16;
 /** Frame-rate independent smoothing factor. */
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
-function World({ state, rod }: SceneProps) {
+function World({ state, rod, onFps }: Props) {
   const rig = useRef<THREE.Group>(null);
   const rodRef = useRef<RodHandle>(null);
   const bobberRef = useRef<THREE.Group>(null);
@@ -60,6 +66,8 @@ function World({ state, rod }: SceneProps) {
       pull: 0, // camera lean toward the water while reeling
       lastDistance: 0,
       ringTimer: 0,
+      frames: 0,
+      frameTime: 0,
       speciesId: '',
       fishLength: 0.5,
       bobber: new THREE.Vector3(0, DECK_Y + 1, -2),
@@ -71,16 +79,26 @@ function World({ state, rod }: SceneProps) {
   );
 
   useFrame(({ camera, gl }, delta) => {
+    const a = anim;
     // expo-gl queues GL commands without back-pressure, so on the iOS simulator (software
     // rendering, a few fps) the JS loop outruns the GL thread and the view stays blank.
-    // A synchronous GL call makes the loop wait for it. Development builds only.
-    if (__DEV__) gl.getContext().getError();
+    // A synchronous GL call makes the loop wait for it. Never in release builds or on Android.
+    if (SYNC_GL) gl.getContext().getError();
+
+    if (onFps) {
+      a.frames += 1;
+      a.frameTime += delta;
+      if (a.frameTime >= 1) {
+        onFps(Math.round(a.frames / a.frameTime));
+        a.frames = 0;
+        a.frameTime = 0;
+      }
+    }
 
     const dt = Math.min(delta, 0.1);
     TIME.value += dt;
     const time = TIME.value;
     const s = state.current;
-    const a = anim;
     const b = a.bobber;
     const size = s.fish ? s.fish.sizeFactor : 0;
     const targetZ = bobberZ(s.bobberDistance);
@@ -119,7 +137,7 @@ function World({ state, rod }: SceneProps) {
 
     // ── Camera ──
     a.kick *= Math.exp(-5 * dt);
-    a.pull += ((reeling ? 0.04 + 0.1 * size : 0) - a.pull) * ease(6, dt);
+    a.pull += ((reeling ? 0.03 + 0.07 * size : 0) - a.pull) * ease(6, dt);
     const shake = reeling ? (s.running ? 0.012 + 0.03 * size : 0.002 + 0.006 * size) : 0;
     const r = rig.current!;
     r.position.set(
@@ -133,7 +151,7 @@ function World({ state, rod }: SceneProps) {
 
     // ── Rod: follows the phone; the bend is a spring, so it whips back when the load goes ──
     let bendTarget = 0;
-    if (reeling) bendTarget = 0.3 + 0.6 * size + (s.running ? 0.25 : 0) + Math.sin(time * 37) * 0.03 * (1 + 2 * size);
+    if (reeling) bendTarget = 0.25 + 0.45 * size + (s.running ? 0.15 : 0) + Math.sin(time * 37) * 0.03 * (1 + 2 * size);
     else if (s.phase === 'caught') bendTarget = 0.2;
     a.bendSpeed += ((bendTarget - a.bend) * 140 - a.bendSpeed * 9) * dt;
     a.bend += a.bendSpeed * dt;
@@ -169,7 +187,7 @@ function World({ state, rod }: SceneProps) {
       }
       b.z += (targetZ - b.z) * ease(4, dt);
       b.y = waveHeight(0, b.z, time) + 0.06 + Math.sin(time * 3.1) * 0.025;
-      sag = 0.45;
+      sag = 0.3;
       floating = true;
       // The fish circles the bobber, closing in.
       shadowed = true;
@@ -252,7 +270,7 @@ function World({ state, rod }: SceneProps) {
   );
 }
 
-export function Scene(props: SceneProps) {
+export function Scene(props: Props) {
   return (
     <Canvas flat camera={{ fov: 68, near: 0.1, far: 1000 }}>
       <World {...props} />

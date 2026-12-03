@@ -32,7 +32,7 @@ export const Rod = forwardRef<RodHandle, { position: [number, number, number] }>
       const lean = Math.min(Math.max(REST_LEAN + pitch, -0.5), 1.45);
       root.current!.rotation.set(-lean, 0, 0.1 - roll);
       // The thin end bends more than the butt.
-      for (let i = 1; i < SEGMENTS; i++) segments.current[i].rotation.x = (-bend * i) / 15;
+      for (let i = 1; i < SEGMENTS; i++) segments.current[i].rotation.x = (-bend * (i + 1)) / 20;
       root.current!.updateWorldMatrix(true, true);
     },
     tip(out) {
