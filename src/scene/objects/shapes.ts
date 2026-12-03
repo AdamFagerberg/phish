@@ -11,4 +11,4 @@ export const foamRing = new THREE.RingGeometry(1, 1.3, 20).rotateX(-Math.PI / 2)
 export const disc = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2);
 
 /** Height at which flat foam and shadow decals sit, just above the highest swell. */
-export const DECAL_Y = 0.1;
+export const DECAL_Y = 0.13;

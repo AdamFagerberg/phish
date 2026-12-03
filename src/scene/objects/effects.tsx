@@ -118,7 +118,7 @@ const tailGeometry = new THREE.CircleGeometry(1, 3).rotateX(-Math.PI / 2);
 export const FishShadow = forwardRef<THREE.Group>(function FishShadow(_, ref) {
   return (
     <group ref={ref} visible={false}>
-      <mesh geometry={disc} material={shadowMaterial} scale={[0.42, 1, 0.17]} />
+      <mesh geometry={disc} material={shadowMaterial} scale={[0.42, 1, 0.2]} />
       <mesh geometry={tailGeometry} material={shadowMaterial} position-x={-0.48} scale={[0.2, 1, 0.2]} />
     </group>
   );

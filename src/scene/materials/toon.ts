@@ -70,6 +70,7 @@ export const MAT = {
   grass: toon(PALETTE.grass, PALETTE.grassShadow),
   sand: toon(PALETTE.sand, PALETTE.sandShadow),
   wood: toon(PALETTE.wood, PALETTE.woodShadow),
+  woodAlt: toon('#A9692F', PALETTE.woodShadow), // every other dock plank, so the planks read
   woodDark: toon(PALETTE.woodShadow, PALETTE.rodShadow),
   rod: toon(PALETTE.rod, PALETTE.rodShadow),
   bobberRed: toon(PALETTE.bobberRed, PALETTE.bobberRedShadow),

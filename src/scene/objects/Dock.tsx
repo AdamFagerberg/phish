@@ -22,7 +22,7 @@ export function Dock() {
         <mesh
           key={i}
           geometry={box}
-          material={MAT.wood}
+          material={i % 2 ? MAT.wood : MAT.woodAlt}
           position={[i % 2 ? 0.04 : -0.03, DECK_Y - 0.04, DOCK_END_Z + PLANK_PITCH * (i + 0.5)]}
           rotation-y={i % 3 ? 0.015 : -0.025}
           scale={[i % 3 ? 1.22 : 1.3, 0.08, PLANK_PITCH - 0.07]}

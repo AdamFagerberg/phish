@@ -12,7 +12,7 @@ const bottomGeometry = new THREE.SphereGeometry(1, 10, 4, 0, Math.PI * 2, Math.P
 export const Bobber = forwardRef<THREE.Group>(function Bobber(_, ref) {
   return (
     <group ref={ref}>
-      <mesh geometry={foamRing} material={MAT.foam} scale={RADIUS * 1.15} />
+      <mesh geometry={foamRing} material={MAT.foam} position-y={0.02} scale={RADIUS * 1.15} />
       <mesh geometry={topGeometry} material={MAT.bobberRed} scale={RADIUS} />
       <mesh geometry={bottomGeometry} material={MAT.bobberWhite} scale={RADIUS} />
       <mesh geometry={cylinder} material={MAT.bobberWhite} position-y={RADIUS * 1.2} scale={[0.025, RADIUS * 0.7, 0.025]} />

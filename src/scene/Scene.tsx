@@ -18,7 +18,7 @@ import { Sea } from './objects/Sea';
 import { DECAL_Y } from './objects/shapes';
 import { Sky } from './objects/Sky';
 
-const EYE = new THREE.Vector3(0, DECK_Y + 1.5, -0.9);
+const EYE = new THREE.Vector3(0, DECK_Y + 1.5, -0.3);
 const EYE_PITCH = -0.14;
 /** Where the caught fish hangs, in front of the resting camera. */
 const HOLD = new THREE.Vector3(-0.02, 0.24, -1.7).applyEuler(new THREE.Euler(EYE_PITCH, 0, 0)).add(EYE);
@@ -27,7 +27,7 @@ const CAST_SECONDS = 0.9;
 const LEAP_SECONDS = 0.7;
 /** Closest the fish is dragged to the dock at full reel progress. */
 const NEAR_Z = DOCK_END_Z - 1.5;
-const FISH_LENGTH: Record<FishModel, number> = { small: 0.42, medium: 0.58, large: 0.78 };
+const FISH_LENGTH: Record<FishModel, number> = { small: 0.42, medium: 0.52, large: 0.66 };
 
 /** World z of the bobber for a `bobberDistance` of 0–1. */
 const bobberZ = (distance: number) => DOCK_END_Z - 2.5 - distance * 16;
@@ -76,7 +76,7 @@ function World({ state, rod }: SceneProps) {
     // A synchronous GL call makes the loop wait for it. Development builds only.
     if (__DEV__) gl.getContext().getError();
 
-    const dt = Math.min(delta, 0.05);
+    const dt = Math.min(delta, 0.1);
     TIME.value += dt;
     const time = TIME.value;
     const s = state.current;
@@ -133,7 +133,7 @@ function World({ state, rod }: SceneProps) {
 
     // ── Rod: follows the phone; the bend is a spring, so it whips back when the load goes ──
     let bendTarget = 0;
-    if (reeling) bendTarget = 0.35 + 0.75 * size + (s.running ? 0.25 : 0) + Math.sin(time * 37) * 0.03 * (1 + 2 * size);
+    if (reeling) bendTarget = 0.3 + 0.6 * size + (s.running ? 0.25 : 0) + Math.sin(time * 37) * 0.03 * (1 + 2 * size);
     else if (s.phase === 'caught') bendTarget = 0.2;
     a.bendSpeed += ((bendTarget - a.bend) * 140 - a.bendSpeed * 9) * dt;
     a.bend += a.bendSpeed * dt;
@@ -155,8 +155,7 @@ function World({ state, rod }: SceneProps) {
     } else if (s.phase === 'luring' && a.time < CAST_SECONDS) {
       // Cast: an arc from wherever the bobber was out to its spot on the water.
       const k = a.time / CAST_SECONDS;
-      b.set(a.from.x * (1 - k), a.from.y * (1 - k) + (2 + 3 * s.bobberDistance) * 4 * k * (1 - k), a.from.z + (targetZ - a.from.z) * k);
-      sag = 0.4;
+      b.set(a.from.x * (1 - k), a.from.y * (1 - k) + (1.2 + 2 * s.bobberDistance) * 4 * k * (1 - k), a.from.z + (targetZ - a.from.z) * k);
     } else if (s.phase === 'luring') {
       if (!a.landed) {
         a.landed = true;
@@ -169,8 +168,8 @@ function World({ state, rod }: SceneProps) {
         a.ringTimer = 0.3;
       }
       b.z += (targetZ - b.z) * ease(4, dt);
-      b.y = waveHeight(0, b.z, time) + Math.sin(time * 3.1) * 0.025;
-      sag = 0.9;
+      b.y = waveHeight(0, b.z, time) + 0.06 + Math.sin(time * 3.1) * 0.025;
+      sag = 0.45;
       floating = true;
       // The fish circles the bobber, closing in.
       shadowed = true;
@@ -210,7 +209,7 @@ function World({ state, rod }: SceneProps) {
       sag = 0.05;
     } else {
       // Escaped: the bobber is left floating and the line lies slack.
-      b.y = waveHeight(b.x, b.z, time);
+      b.y = waveHeight(b.x, b.z, time) + 0.06;
       sag = 1.6;
       floating = true;
     }
@@ -222,12 +221,12 @@ function World({ state, rod }: SceneProps) {
     bobber.position.copy(b);
     // Stylised cheat: the float grows with distance so it stays readable far out and is not
     // a beach ball when it dangles in front of the camera.
-    bobber.scale.setScalar(Math.min(Math.max(b.distanceTo(camera.position) * 0.085, 0.4), 1.5));
+    bobber.scale.setScalar(Math.min(Math.max(b.distanceTo(camera.position) * 0.085, 0.33), 1.5));
     bobber.visible = s.phase !== 'caught';
     bobber.children[0].visible = floating; // foam edge
     fish.visible = s.phase === 'caught';
     shadow.visible = shadowed;
-    shadow.scale.setScalar(0.8 + 1.4 * size);
+    shadow.scale.setScalar(1.1 + 1.7 * size);
     updateLine(lineRef.current!, a.tip, a.end, sag, jitter, time, camera.position);
     updateRings(rings, dt);
     updateSplash(splash, dt);

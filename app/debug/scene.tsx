@@ -116,7 +116,7 @@ export default function SceneDebug() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  ui: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, paddingTop: 70, paddingBottom: 60, gap: 12 },
+  ui: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, paddingTop: 70, paddingBottom: 190, gap: 12 },
   spacer: { flex: 1 },
   overlay: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 6, paddingBottom: 24, gap: 4, backgroundColor: '#1B2F4B99' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
