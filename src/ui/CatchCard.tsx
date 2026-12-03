@@ -27,7 +27,7 @@ export function CatchCard({ name, weightKg, isRecord }: Props) {
         </View>
       )}
       <Text style={styles.name}>{name}</Text>
-      <Text style={styles.weight}>{weightKg.toFixed(1)} kg</Text>
+      <Text style={styles.weight}>{weightKg.toFixed(2)} kg</Text>
     </Animated.View>
   );
 }

@@ -26,8 +26,6 @@ const HOLD = new THREE.Vector3(0.08, 0.48, -1.7).applyEuler(new THREE.Euler(EYE_
 
 const CAST_SECONDS = 0.9;
 const LEAP_SECONDS = 0.7;
-/** Closest the fish is dragged to the dock at full reel progress. */
-const NEAR_Z = DOCK_END_Z - 1.5;
 const FISH_LENGTH: Record<FishModel, number> = { small: 0.42, medium: 0.5, large: 0.56 };
 
 const SYNC_GL = __DEV__ && Platform.OS === 'ios';
@@ -196,13 +194,10 @@ function World({ state, rod, onFps }: Props) {
       shadow.position.set(b.x + Math.cos(angle) * radius, DECAL_Y - 0.03, b.z + Math.sin(angle) * radius);
       shadow.rotation.y = -angle - Math.PI / 2;
     } else if (reeling) {
-      // The fish drags the bobber under and thrashes from side to side, closer as the reel fills.
+      // The fish drags the bobber under and thrashes from side to side. The reducer already
+      // brings `bobberDistance` in as the reel fills.
       const reach = (0.25 + 0.8 * size) * (s.running ? 1.7 : 1);
-      a.end.set(
-        Math.sin(time * 2.3) * reach + Math.sin(time * 5.9) * reach * 0.35,
-        -0.4,
-        targetZ + (NEAR_Z - targetZ) * s.reelProgress * 0.85,
-      );
+      a.end.set(Math.sin(time * 2.3) * reach + Math.sin(time * 5.9) * reach * 0.35, -0.4, targetZ);
       b.lerp(a.end, ease(8, dt));
       sag = 0;
       jitter = 0.008 + 0.025 * size;
