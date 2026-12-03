@@ -35,6 +35,10 @@ export type GameState = {
   running: boolean;       // fish run active
   // Package B may append private timer fields (bite timer, run timer, time in phase).
   // Nobody else reads those.
+  phaseTime: number;      // s spent in the current phase (casting timeout, reel grace period)
+  biteTimer: number;      // s until the fish bites while luring
+  runTimer: number;       // s until the next fish run starts, or until the active run ends
+  hookDistance: number;   // bobberDistance at the moment of the bite
 };
 export type GameEvent =
   | { type: 'ARM' }

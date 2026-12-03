@@ -328,7 +328,7 @@ Phase 0 is done: Expo SDK 58, React 19.3, React Native 0.88, `@react-three/fiber
 - Routes live in root `app/`. The `@/*` import alias points at `src/*`. `npm test` runs Jest, `npm run typecheck` runs the type-check.
 - `MeshToonMaterial` without a `gradientMap` already gives a hard two-tone ramp. A 2×1 `DataTexture` ramp with `NearestFilter` also works when a custom split is wanted.
 - A fresh worktree has no `node_modules`; run `npm ci` first.
-- To view a screen on the simulator: Expo Go 58 is installed on the booted "iPhone 17" simulator only. Start your own Metro on a free port (not 8081 or 8085), open `exp://127.0.0.1:<port>/--/debug/<screen>` twice (the first cold-start open lands on the index route), and stop only the Metro you started. Never shut down, erase or reboot a simulator.
+- To view a screen, use an Android emulator, not the iOS simulator: the emulator renders GL on the host GPU, while the iOS simulator draws it in software at a few fps. Boot an AVD (for example `Pixel_9a`), start your own Metro on a free port (not 8081 or 8085), open the app in Expo Go there, and stop only the Metro you started. Never shut down, erase or reboot a device another session is using. Emulator frame rate is still not a phone measurement.
 
 ### Phase 1 — Parallel (5 agents)
 
